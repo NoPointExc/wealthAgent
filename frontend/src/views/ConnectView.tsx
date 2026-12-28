@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Terminal, MonitorSmartphone, MessageSquare, MousePointer2,
-  Plug, Copy, Check, ChevronLeft, ShieldCheck, Trash2,
+  Plug, Copy, Monitor, Check, ChevronLeft, ShieldCheck, Trash2,
   AlertTriangle, ChevronDown, ChevronRight, Loader2, RefreshCw, Plus,
 } from 'lucide-react';
 import { apiClient } from '../api/client';
@@ -12,6 +12,7 @@ import type { ApiToken, CreateTokenResponse, OAuthGrant } from '../types/models'
 // as *your browser* reaches the app — if you browse via a tunnel/proxy,
 // substitute the address the agent's machine can reach.
 const MCP_URL = `${window.location.origin}/mcp`;
+const ALLOCATION_URL = `${window.location.origin}/api/v1/portfolio/allocation`;
 
 type InstallKind = 'terminal' | 'json' | 'clickpath' | 'oauth';
 
@@ -28,6 +29,8 @@ interface ClientDef {
   /** Produces the copy-paste snippet from a raw token. Omitted for OAuth clients,
    *  which authenticate by sign-in rather than a pasted token. */
   snippet?: (token: string) => string;
+  /** Token scopes to mint with; defaults to read,write,sync. */
+  scopes?: string;
   /** Optional secondary install path shown as a collapsible fallback. */
   alt?: {
     label: string;
@@ -112,6 +115,18 @@ const CLIENTS: ClientDef[] = [
       'Choose OAuth authentication and click Connect',
       'Sign in with Google and click Authorize, then start a new chat',
     ],
+  },
+  {
+    id: 'screen-saver',
+    label: 'Screen Saver',
+    sub: 'Holdings display',
+    icon: Monitor,
+    installKind: 'json',
+    configPath: '.keys in the screenSaver repo, then rebuild the app',
+    // Narrow scope: holding percentages from the allocation feed, nothing else
+    // (no dollar amounts, no transactions).
+    scopes: 'portfolio',
+    snippet: (t) => `WEALTHAGENT_TOKEN=${t}\n# feed: ${ALLOCATION_URL}`,
   },
 ];
 
@@ -231,7 +246,7 @@ const ConnectView: React.FC = () => {
     setMinting(true);
     try {
       const name = `${client.label} · ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
-      const res = await apiClient.createToken(name); // default scope: read,write,sync
+      const res = await apiClient.createToken(name, client.scopes); // default scope: read,write,sync
       setMinted(res);
       await loadTokens();
     } catch (e) {

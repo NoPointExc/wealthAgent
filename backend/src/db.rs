@@ -1671,3 +1671,33 @@ pub async fn set_subscription_state(
         .await?;
     Ok(())
 }
+
+/// All holdings rows in the user's asset accounts (allocation feed).
+pub async fn list_user_asset_holdings(pool: &PgPool, user_id: &str) -> Result<Vec<Holding>, AppError> {
+    let holdings = sqlx::query_as::<_, Holding>(
+        "SELECT h.symbol, h.symbol_enc, h.account_id, h.name, h.name_enc, h.asset_value, h.return_str, h.performance_type
+         FROM holdings h
+         JOIN accounts a ON h.account_id = a.id
+         JOIN plaid_items pi ON a.plaid_item_id = pi.id
+         WHERE pi.user_id = $1 AND a.account_type = 'asset'"
+    )
+    .bind(user_id)
+    .fetch_all(pool)
+    .await?;
+    Ok(holdings)
+}
+
+/// Newest balance-snapshot date across the user's accounts.
+pub async fn latest_snapshot_date(pool: &PgPool, user_id: &str) -> Result<Option<chrono::NaiveDate>, AppError> {
+    let d: Option<chrono::NaiveDate> = sqlx::query_scalar(
+        "SELECT MAX(s.snapshot_date)
+         FROM account_snapshots s
+         JOIN accounts a ON s.account_id = a.id
+         JOIN plaid_items pi ON a.plaid_item_id = pi.id
+         WHERE pi.user_id = $1"
+    )
+    .bind(user_id)
+    .fetch_one(pool)
+    .await?;
+    Ok(d)
+}

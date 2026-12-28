@@ -157,6 +157,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/accounts", get(get_accounts))
         .route("/api/accounts/:id", patch(update_account))
         .route("/api/portfolio/aggregate", post(aggregate_portfolio))
+        .route("/api/v1/portfolio/allocation", get(get_portfolio_allocation))
         .route("/api/transactions", get(get_transactions))
         .route("/api/transactions/:id", patch(update_transaction))
         .route("/api/transactions/bulk_update", post(bulk_update_transactions))
