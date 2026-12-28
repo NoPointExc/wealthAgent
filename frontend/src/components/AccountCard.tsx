@@ -4,7 +4,6 @@ import { hexToRgba } from '../utils/colors';
 import { Edit2, Check, X, MoreVertical, ArrowLeftRight } from 'lucide-react';
 import { apiClient } from '../api/client';
 import { usePrivacy, MONEY_MASK } from '../context/PrivacyContext';
-import LockedValue, { isLocked } from './LockedValue';
 
 interface AccountCardProps {
   account: Account;
@@ -120,15 +119,12 @@ const AccountCard: React.FC<AccountCardProps> = ({ account, isSelected, onToggle
 
           {showMenu && (
             <div className="absolute right-3 top-9 w-44 bg-slate-950 border border-slate-700 rounded-lg shadow-2xl py-1 z-50">
-              {/* Renaming while locked would save the literal "[locked]" sentinel. */}
-              {!isLocked(displayName) && (
-                <button
-                  onClick={(e) => { e.stopPropagation(); setIsEditing(true); setShowMenu(false); }}
-                  className="flex items-center gap-2 px-3 py-2 w-full hover:bg-slate-800 text-slate-300 text-left text-xs"
-                >
-                  <Edit2 className="w-3 h-3 text-slate-500" /> Edit Nickname
-                </button>
-              )}
+              <button
+                onClick={(e) => { e.stopPropagation(); setIsEditing(true); setShowMenu(false); }}
+                className="flex items-center gap-2 px-3 py-2 w-full hover:bg-slate-800 text-slate-300 text-left text-xs"
+              >
+                <Edit2 className="w-3 h-3 text-slate-500" /> Edit Nickname
+              </button>
               <button 
                 onClick={handleToggleLiability}
                 className="flex items-center gap-2 px-3 py-2 w-full hover:bg-slate-800 text-slate-300 text-left text-xs"
@@ -160,8 +156,8 @@ const AccountCard: React.FC<AccountCardProps> = ({ account, isSelected, onToggle
             </div>
         ) : (
             <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-200 group-hover:text-white transition-colors truncate leading-tight pr-2" title={isLocked(displayName) ? undefined : displayName}>
-                    <LockedValue value={displayName} />
+                <h3 className="text-sm font-bold text-slate-200 group-hover:text-white transition-colors truncate leading-tight pr-2" title={displayName}>
+                    {displayName}
                 </h3>
             </div>
         )}

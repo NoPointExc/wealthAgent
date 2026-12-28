@@ -12,8 +12,6 @@ import LoginView from './views/LoginView';
 import PaywallView from './views/PaywallView';
 import ProfileDropdown from './components/ProfileDropdown';
 import PlaidOAuthResume from './components/PlaidOAuthResume';
-import PrivacyLockButton, { PrivacyGate } from './components/PrivacyLockButton';
-import PrivacyLockView from './views/PrivacyLockView';
 
 export interface AuthUser {
   id: string;
@@ -231,11 +229,9 @@ const App: React.FC = () => {
     transactions: 'Bank Transaction Logs',
     investments: 'Investment Trades & Capital Gains',
     advisory: 'MCP: Connect your AI',
-    privacy: 'Privacy Lock',
   };
 
   return (
-    <PrivacyGate onSetUp={() => handleTabChange('privacy')}>
     <div className="flex h-screen overflow-hidden bg-slate-950 text-slate-100 font-sans antialiased">
       <PlaidOAuthResume onLinked={() => setRefreshKey(k => k + 1)} />
       <Sidebar
@@ -271,7 +267,6 @@ const App: React.FC = () => {
             <h2 className="text-base md:text-lg font-semibold text-slate-200 truncate">{titles[activeTab]}</h2>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <PrivacyLockButton onGoToPrivacyTab={() => handleTabChange('privacy')} />
             <button
               onClick={togglePrivacy}
               title={hidden ? 'Show dollar amounts' : 'Hide dollar amounts (demo mode)'}
@@ -326,15 +321,9 @@ const App: React.FC = () => {
               <ConnectView />
             </div>
           )}
-          {mountedTabs.has('privacy') && (
-            <div className={show('privacy')}>
-              <PrivacyLockView />
-            </div>
-          )}
         </div>
       </main>
     </div>
-    </PrivacyGate>
   );
 };
 

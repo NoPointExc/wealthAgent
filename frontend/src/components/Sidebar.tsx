@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BarChart3, Receipt, Shield, Plug, TrendingUp, Lock, X } from 'lucide-react';
+import { BarChart3, Receipt, Shield, Plug, TrendingUp, X } from 'lucide-react';
 
 interface SidebarProps {
   activeTab: string;
@@ -14,7 +14,6 @@ const tabs = [
   { id: 'transactions', label: 'Bank Transactions', icon: Receipt },
   { id: 'investments', label: 'Investment Transactions', icon: TrendingUp },
   { id: 'advisory', label: 'MCP: Connect your AI', icon: Plug },
-  { id: 'privacy', label: 'Privacy Lock', icon: Lock },
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, mobileOpen, onMobileClose }) => {

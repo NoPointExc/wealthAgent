@@ -4,13 +4,11 @@ import { apiClient } from '../api/client';
 interface ConfigCtx {
   /** Public no-login demo instance: Google login + bank linking disabled. */
   demoMode: boolean;
-  /** Server-side PRIVACY_ENCRYPTION flag. */
-  privacyEnabled: boolean;
   /** Server-side BILLING flag: subscription paywall active. */
   billingEnabled: boolean;
 }
 
-const defaults: ConfigCtx = { demoMode: false, privacyEnabled: false, billingEnabled: false };
+const defaults: ConfigCtx = { demoMode: false, billingEnabled: false };
 
 const Ctx = createContext<ConfigCtx>(defaults);
 
@@ -23,7 +21,6 @@ export const ConfigProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     apiClient.getConfig()
       .then(c => setConfig({
         demoMode: c.demo_mode,
-        privacyEnabled: c.privacy_enabled,
         billingEnabled: c.billing_enabled ?? false,
       }))
       .catch(() => {}); // non-fatal: fall back to non-demo defaults

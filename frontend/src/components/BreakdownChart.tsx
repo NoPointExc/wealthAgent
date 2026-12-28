@@ -8,8 +8,6 @@ import {
 import type { Holding } from '../types/models';
 import { getAccountColor } from '../utils/colors';
 import { MONEY_MASK } from '../context/PrivacyContext';
-import { isLocked } from './LockedValue';
-import { Lock } from 'lucide-react';
 
 ChartJS.register(ArcElement, Tooltip);
 
@@ -84,20 +82,6 @@ const BreakdownChart: React.FC<BreakdownChartProps> = ({ holdingsBreakdown, acco
 
   if (items.length === 0) {
     return <div className="text-slate-500 italic text-xs text-center p-4">No data to display.</div>;
-  }
-
-  // Chart labels are plain canvas strings and can't host the clickable
-  // Privacy Lock chip — show a notice instead of N identical [locked] slices.
-  if (items.some(item => isLocked(item.label))) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-2 p-6 text-center">
-        <Lock className="w-5 h-5 text-amber-400" />
-        <p className="text-xs text-slate-400 font-bold">Holdings breakdown is encrypted</p>
-        <p className="text-[10px] text-slate-600">
-          Unlock with your Privacy Key (header badge) to view it.
-        </p>
-      </div>
-    );
   }
 
   const chartData = {

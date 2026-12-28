@@ -3,14 +3,12 @@ import { createPortal } from 'react-dom';
 import type { Transaction, SavedSearch, InvestmentTransaction, CapitalGainsReport } from '../types/models';
 import { apiClient } from '../api/client';
 import { usePrivacy, MONEY_MASK } from '../context/PrivacyContext';
-import LockedValue, { isLocked } from '../components/LockedValue';
-import { UnlockDialog } from '../components/PrivacyLockButton';
 import {
   Search, CreditCard, Filter, RefreshCw, Smartphone, Globe,
   ShoppingBag, Landmark, Download, Calendar, X, CheckSquare, Square,
   DollarSign, Bookmark, BookmarkPlus, Trash2, Tag, NotebookPen, Pencil,
   ChevronUp, ChevronDown, ChevronsUpDown, TrendingUp,
-  TrendingDown, BarChart3, AlertCircle, Leaf, Lock
+  TrendingDown, BarChart3, AlertCircle, Leaf
 } from 'lucide-react';
 
 // ── Sortable column header ─────────────────────────────────────────────────
@@ -155,10 +153,6 @@ const NoteCell: React.FC<NoteCellProps> = ({ txnId, note, onSave }) => {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => { if (editing) inputRef.current?.focus(); }, [editing]);
-
-  // A locked note must not open the editor: saving would overwrite the real
-  // (encrypted) note with the literal sentinel text.
-  if (isLocked(note)) return <LockedValue value={note} />;
 
   const commit = async () => {
     setEditing(false);
@@ -609,20 +603,18 @@ const InvestmentTransactionsPanel: React.FC = () => {
                       {(() => { const [y, m, d] = t.date.split('-'); return `${m}/${d}/${y}`; })()}
                     </td>
                     <td className="px-3 py-3.5">
-                      <span className="px-2.5 py-1 bg-slate-950 text-slate-400 font-semibold border border-slate-800/80 rounded-xl max-w-[160px] truncate block text-[10px]" title={isLocked(t.account_name) ? undefined : t.account_name}>
-                        <LockedValue value={t.account_name} />
+                      <span className="px-2.5 py-1 bg-slate-950 text-slate-400 font-semibold border border-slate-800/80 rounded-xl max-w-[160px] truncate block text-[10px]" title={t.account_name}>
+                        {t.account_name}
                       </span>
                     </td>
                     <td className="px-3 py-3.5 max-w-[240px]">
-                      <div className="font-bold text-slate-100 text-sm truncate"><LockedValue value={t.name} /></div>
+                      <div className="font-bold text-slate-100 text-sm truncate">{t.name}</div>
                       {t.security_name && t.security_name !== t.name && (
-                        <div className="text-[10px] text-slate-500 truncate font-mono"><LockedValue value={t.security_name} /></div>
+                        <div className="text-[10px] text-slate-500 truncate font-mono">{t.security_name}</div>
                       )}
                     </td>
                     <td className="px-3 py-3.5">
-                      {isLocked(t.symbol) ? (
-                        <LockedValue value={t.symbol} />
-                      ) : t.symbol ? (
+                      {t.symbol ? (
                         <span className="px-2 py-1 bg-blue-500/10 text-blue-300 border border-blue-500/20 rounded-lg text-[10px] font-black tracking-wider">
                           {t.symbol}
                         </span>
@@ -1701,8 +1693,8 @@ const TransactionsView: React.FC = () => {
 
                       {/* Account */}
                       <td className="px-3 py-3.5">
-                        <span className="px-2.5 py-1 bg-slate-950 text-slate-400 font-semibold border border-slate-800/80 rounded-xl max-w-[160px] truncate block text-[10px]" title={isLocked(t.account_name) ? undefined : t.account_name}>
-                          <LockedValue value={t.account_name} />
+                        <span className="px-2.5 py-1 bg-slate-950 text-slate-400 font-semibold border border-slate-800/80 rounded-xl max-w-[160px] truncate block text-[10px]" title={t.account_name}>
+                          {t.account_name}
                         </span>
                       </td>
 
@@ -1710,7 +1702,7 @@ const TransactionsView: React.FC = () => {
                       <td className="px-3 py-3.5">
                         <div className="flex flex-col gap-0.5 max-w-md">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-slate-100 text-sm tracking-tight"><LockedValue value={displayMerchant} /></span>
+                            <span className="font-bold text-slate-100 text-sm tracking-tight">{displayMerchant}</span>
                             {t.pending && (
                               <span className="px-1.5 py-0.5 bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[8px] font-black uppercase rounded tracking-wider">
                                 Pending
@@ -1801,8 +1793,6 @@ const CapitalGainsPanel: React.FC = () => {
   const [year, setYear] = useState(currentYear);
   const [report, setReport] = useState<CapitalGainsReport | null>(null);
   const [loading, setLoading] = useState(true);
-  const [lockedGains, setLockedGains] = useState(false);
-  const [showUnlock, setShowUnlock] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [realizedSortCol, setRealizedSortCol] = useState<string | null>('close_date');
   const [realizedSortDir, setRealizedSortDir] = useState<SortDir>('desc');
@@ -1816,15 +1806,10 @@ const CapitalGainsPanel: React.FC = () => {
   const loadReport = (y: number) => {
     setLoading(true);
     setReport(null);
-    setLockedGains(false);
     apiClient.getCapitalGains(y)
       .then(r => { setReport(r); setLoading(false); })
       .catch(e => {
-        // FIFO matching needs decrypted tickers, so a locked Privacy Lock
-        // session gets a 403 with an "unlock" message instead of a report.
-        const msg = e instanceof Error ? e.message : '';
-        if (/unlock|locked/i.test(msg)) setLockedGains(true);
-        else console.error('Capital gains load failed', e);
+        console.error('Capital gains load failed', e);
         setLoading(false);
       });
   };
@@ -1980,30 +1965,6 @@ const CapitalGainsPanel: React.FC = () => {
   const yearOptions = [currentYear, currentYear - 1, currentYear - 2];
 
   const s = report?.summary;
-
-  if (lockedGains) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-4 py-24 text-center">
-        <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl">
-          <Lock className="w-8 h-8 text-amber-400" />
-        </div>
-        <div>
-          <h3 className="text-sm font-black text-slate-100">Capital gains are locked</h3>
-          <p className="text-xs text-slate-500 mt-1 max-w-sm">
-            Gains are computed from your encrypted tickers and trade history.
-            Enter your Privacy Key to unlock this session and view the report.
-          </p>
-        </div>
-        <button
-          onClick={() => setShowUnlock(true)}
-          className="flex items-center gap-2 px-5 py-2 bg-amber-600 hover:bg-amber-500 text-xs font-black rounded-2xl text-white"
-        >
-          <Lock className="w-3.5 h-3.5" /> Unlock
-        </button>
-        {showUnlock && <UnlockDialog onClose={() => setShowUnlock(false)} />}
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6 pb-24">

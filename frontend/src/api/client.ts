@@ -48,27 +48,9 @@ export interface AuthUser {
   name: string;
 }
 
-export interface PrivacyStatus {
-  /** Server-side PRIVACY_ENCRYPTION flag. */
-  enabled: boolean;
-  /** This user has a keypair (opted in). */
-  configured: boolean;
-  /** Private key is currently cached server-side for this user. */
-  unlocked: boolean;
-}
-
-export interface PrivacySetupResult {
-  sealed_accounts: number;
-  sealed_transactions: number;
-  sealed_holdings: number;
-  note: string;
-}
-
 export interface AppConfig {
   /** Public no-login demo instance: Google login + bank linking disabled. */
   demo_mode: boolean;
-  /** Server-side PRIVACY_ENCRYPTION flag. */
-  privacy_enabled: boolean;
   /** Server-side BILLING flag: subscription paywall active. */
   billing_enabled: boolean;
 }
@@ -344,43 +326,4 @@ export const apiClient = {
     await apiFetch(`${API_BASE}/auth/oauth_grants/${encodeURIComponent(clientId)}`, { method: 'DELETE' });
   },
 
-  async getPrivacyStatus(): Promise<PrivacyStatus> {
-    const res = await apiFetch(`${API_BASE}/privacy/status`);
-    const json: SuccessResponse<PrivacyStatus> = await res.json();
-    return json.data;
-  },
-
-  async privacySetup(passphrase: string): Promise<PrivacySetupResult> {
-    const res = await apiFetch(`${API_BASE}/privacy/setup`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passphrase }),
-    });
-    const json: SuccessResponse<PrivacySetupResult> = await res.json();
-    return json.data;
-  },
-
-  async privacyUnlock(passphrase: string): Promise<void> {
-    // Raw fetch: a wrong passphrase is a 401 here, which must not be treated
-    // as session expiry (apiFetch would log the user out).
-    const res = await fetch(`${API_BASE}/privacy/unlock`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passphrase }),
-    });
-    if (res.status === 401) throw new Error('Wrong passphrase');
-    if (!res.ok) {
-      let detail = `HTTP ${res.status}`;
-      try {
-        const body = await res.clone().json();
-        if (body.message) detail = body.message;
-      } catch {}
-      throw new Error(detail);
-    }
-  },
-
-  async privacyLock(): Promise<void> {
-    await apiFetch(`${API_BASE}/privacy/lock`, { method: 'POST' });
-  },
 };
